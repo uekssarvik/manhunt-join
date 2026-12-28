@@ -45,7 +45,7 @@
     .top {
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 12px;
       margin-bottom: 18px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -235,6 +235,7 @@
     const rawCode = (params.get("code") || (pathMatch ? pathMatch[1] : "")).trim();
     const code = rawCode.replace(/[^A-Za-z0-9_-]/g, "");
     const title = (params.get("title") || "Manhunt-Lobby").trim();
+    const alreadyTried = params.get("tried") === "1";
 
     const lobbyTitleEl = document.getElementById("lobbyTitle");
     const codeDisplayEl = document.getElementById("codeDisplay");
@@ -255,23 +256,31 @@
 
       const isAndroid = /Android/i.test(navigator.userAgent);
       const customSchemeUrl = `manhunt://join/${encodeURIComponent(code)}`;
-      const fallbackUrl = window.location.href;
-      const androidIntentUrl = `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`;
 
+      // Kein self-referencing Fallback ohne ?tried=1
+      const fallbackParams = new URLSearchParams(window.location.search);
+      fallbackParams.set("tried", "1");
+      const safeFallbackUrl = `${window.location.origin}${window.location.pathname}?${fallbackParams.toString()}`;
+
+      const androidIntentUrl = `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(safeFallbackUrl)};end`;
       const targetUrl = isAndroid ? androidIntentUrl : customSchemeUrl;
+
       openBtn.href = targetUrl;
       openBtn.removeAttribute("aria-disabled");
 
-      function triggerAppOpen(isRetry = false) {
+      function triggerAppOpen() {
         statusEl.className = "status";
-        statusEl.textContent = isRetry
-          ? "Zweiter Verbindungsversuch…"
-          : `Öffne App (${customSchemeUrl})…`;
+        statusEl.textContent = `Öffne App (${customSchemeUrl})…`;
+        window.location.href = targetUrl;
 
-        window.location.replace(targetUrl);
+        window.setTimeout(() => {
+          if (!document.hidden) {
+            statusEl.textContent = "App nicht automatisch geöffnet – tippe auf „Direkt in Manhunt öffnen“.";
+          }
+        }, 1500);
       }
 
-      retryBtn.addEventListener("click", () => triggerAppOpen(false));
+      retryBtn.addEventListener("click", triggerAppOpen);
 
       copyBtn.addEventListener("click", async () => {
         try {
@@ -284,21 +293,14 @@
         }
       });
 
-      // Sofortiger Start ohne DOMContentLoaded-Verzögerung
-      triggerAppOpen(false);
-
-      // Einmaliger automatischer Nachschuss nach 900 ms
-      window.setTimeout(() => {
-        if (!document.hidden) {
-          triggerAppOpen(true);
-        }
-      }, 900);
-
-      window.setTimeout(() => {
-        if (!document.hidden) {
-          statusEl.textContent = "Browser hat den Auto-Start blockiert – tippe auf „Direkt in Manhunt öffnen“.";
-        }
-      }, 2200);
+      // Nur auf Android und nur beim ersten Aufruf automatisch starten
+      if (isAndroid && !alreadyTried) {
+        window.setTimeout(triggerAppOpen, 250);
+      } else if (alreadyTried) {
+        statusEl.textContent = "Automatischer Start übersprungen – nutze den Button unten.";
+      } else {
+        statusEl.textContent = "Kein Android-Gerät erkannt – nutze den Button oder den Code.";
+      }
     }
   </script>
 </body>
