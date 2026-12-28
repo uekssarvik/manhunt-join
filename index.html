@@ -204,6 +204,7 @@
   <main class="card">
     <div class="top">
       <span class="ping"><span class="dot"></span>SIGNAL AKTIV</span>
+      <span id="sectorTag">SEK-WI</span>
     </div>
 
     <div class="radar-wrap" aria-hidden="true">
@@ -228,7 +229,7 @@
   </main>
 
   <script>
-    const ANDROID_PACKAGE = ""; // optional, z.B. "de.sam.manhunt"
+    const ANDROID_PACKAGE = "com.aistudio.manhunt.qvrktp";
 
     const params = new URLSearchParams(window.location.search);
     const pathMatch = window.location.pathname.match(/\/join\/([A-Za-z0-9_-]+)/i);
@@ -253,30 +254,25 @@
       copyBtn.disabled = false;
       retryBtn.disabled = false;
 
+      const isAndroid = /Android/i.test(navigator.userAgent);
       const customSchemeUrl = `manhunt://join/${encodeURIComponent(code)}`;
       const fallbackUrl = window.location.href;
-      const androidIntentUrl = ANDROID_PACKAGE
-        ? `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`
-        : customSchemeUrl;
+      const androidIntentUrl = `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`;
 
-      openBtn.href = customSchemeUrl;
+      const targetUrl = isAndroid ? androidIntentUrl : customSchemeUrl;
+      openBtn.href = targetUrl;
       openBtn.removeAttribute("aria-disabled");
 
-      function triggerAppOpen() {
-        const isAndroid = /Android/i.test(navigator.userAgent);
-        const target = isAndroid && ANDROID_PACKAGE ? androidIntentUrl : customSchemeUrl;
+      function triggerAppOpen(isRetry = false) {
         statusEl.className = "status";
-        statusEl.textContent = `Sende Intent: ${customSchemeUrl}`;
-        window.location.href = target;
+        statusEl.textContent = isRetry
+          ? "Zweiter Verbindungsversuch…"
+          : `Öffne App (${customSchemeUrl})…`;
 
-        window.setTimeout(() => {
-          if (!document.hidden) {
-            statusEl.textContent = "App nicht automatisch geöffnet – nutze den Button oder den Code.";
-          }
-        }, 1600);
+        window.location.replace(targetUrl);
       }
 
-      retryBtn.addEventListener("click", triggerAppOpen);
+      retryBtn.addEventListener("click", () => triggerAppOpen(false));
 
       copyBtn.addEventListener("click", async () => {
         try {
@@ -284,14 +280,26 @@
           statusEl.textContent = `Code ${code} in die Zwischenablage kopiert.`;
           statusEl.className = "status ok";
         } catch {
-          statusEl.className = "status";
           statusEl.textContent = `Kopieren blockiert – Code manuell eingeben: ${code}`;
+          statusEl.className = "status";
         }
       });
 
-      window.addEventListener("DOMContentLoaded", () => {
-        window.setTimeout(triggerAppOpen, 450);
-      });
+      // Sofortiger Start ohne DOMContentLoaded-Verzögerung
+      triggerAppOpen(false);
+
+      // Einmaliger automatischer Nachschuss nach 900 ms
+      window.setTimeout(() => {
+        if (!document.hidden) {
+          triggerAppOpen(true);
+        }
+      }, 900);
+
+      window.setTimeout(() => {
+        if (!document.hidden) {
+          statusEl.textContent = "Browser hat den Auto-Start blockiert – tippe auf „Direkt in Manhunt öffnen“.";
+        }
+      }, 2200);
     }
   </script>
 </body>
