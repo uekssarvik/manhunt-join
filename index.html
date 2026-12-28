@@ -15,7 +15,9 @@
       --ok: #5ea37c;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
 
     body {
       margin: 0;
@@ -129,6 +131,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       margin-bottom: 18px;
     }
 
@@ -177,6 +180,13 @@
       padding: 11px 14px;
     }
 
+    .btn[aria-disabled="true"],
+    button:disabled {
+      opacity: 0.45;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+
     .status {
       margin-top: 14px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -184,6 +194,7 @@
       color: var(--muted);
       text-align: center;
       min-height: 18px;
+      word-break: break-word;
     }
 
     .status.ok { color: var(--ok); }
@@ -208,13 +219,13 @@
         <span class="code-label">Lobby-Code</span>
         <span class="code-value" id="codeDisplay">----</span>
       </div>
-      <button class="btn-secondary" style="width:auto;" id="copyBtn" type="button">Code kopieren</button>
+      <button class="btn-secondary" style="width:auto;" id="copyBtn" type="button" disabled>Code kopieren</button>
     </div>
 
-    <a class="btn btn-primary" id="openAppBtn" href="#">Direkt in Manhunt öffnen</a>
-    <button class="btn btn-secondary" id="retryBtn" type="button">Erneut versuchen</button>
+    <a class="btn btn-primary" id="openAppBtn" aria-disabled="true">Direkt in Manhunt öffnen</a>
+    <button class="btn btn-secondary" id="retryBtn" type="button" disabled>Erneut versuchen</button>
 
-    <div class="status" id="statusText">Initialisiere Deep Link…</div>
+    <div class="status" id="statusText">Prüfe Einladungslink…</div>
   </main>
 
   <script>
@@ -237,15 +248,12 @@
     document.title = code ? `MANHUNT // ${title} (${code})` : "MANHUNT // Code fehlt";
 
     if (!code) {
-      codeDisplayEl.textContent = "----";
-      openBtn.removeAttribute("href");
-      openBtn.style.opacity = "0.45";
-      openBtn.style.pointerEvents = "none";
-      retryBtn.disabled = true;
-      copyBtn.disabled = true;
       statusEl.textContent = "Kein Lobby-Code im Link gefunden. Bitte neuen Einladungslink anfordern.";
     } else {
       codeDisplayEl.textContent = code;
+      copyBtn.disabled = false;
+      retryBtn.disabled = false;
+
       const customSchemeUrl = `manhunt://join/${encodeURIComponent(code)}`;
       const fallbackUrl = window.location.href;
       const androidIntentUrl = ANDROID_PACKAGE
@@ -253,14 +261,16 @@
         : customSchemeUrl;
 
       openBtn.href = customSchemeUrl;
+      openBtn.removeAttribute("aria-disabled");
 
       function triggerAppOpen() {
         const isAndroid = /Android/i.test(navigator.userAgent);
         const target = isAndroid && ANDROID_PACKAGE ? androidIntentUrl : customSchemeUrl;
+        statusEl.className = "status";
         statusEl.textContent = `Sende Intent: ${customSchemeUrl}`;
         window.location.href = target;
 
-        setTimeout(() => {
+        window.setTimeout(() => {
           if (!document.hidden) {
             statusEl.textContent = "App nicht automatisch geöffnet – nutze den Button oder den Code.";
           }
@@ -268,19 +278,20 @@
       }
 
       retryBtn.addEventListener("click", triggerAppOpen);
+
       copyBtn.addEventListener("click", async () => {
         try {
           await navigator.clipboard.writeText(code);
           statusEl.textContent = `Code ${code} in die Zwischenablage kopiert.`;
           statusEl.className = "status ok";
         } catch {
-          statusEl.textContent = `Kopieren blockiert – Code manuell eingeben: ${code}`;
           statusEl.className = "status";
+          statusEl.textContent = `Kopieren blockiert – Code manuell eingeben: ${code}`;
         }
       });
 
       window.addEventListener("DOMContentLoaded", () => {
-        setTimeout(triggerAppOpen, 450);
+        window.setTimeout(triggerAppOpen, 450);
       });
     }
   </script>
