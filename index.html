@@ -1,277 +1,63 @@
-<!DOCTYPE html>
-<html lang="de">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MANHUNT // Lobby</title>
-  <style>
-    :root {
-      --bg: #111312;
-      --panel: #191c1a;
-      --ink: #eceae2;
-      --muted: #9b9f96;
-      --line: #2d332f;
-      --accent: #d97736;
-      --accent-soft: rgba(217, 119, 54, 0.16);
-      --ok: #5ea37c;
-    }
+const params = new URLSearchParams(window.location.search);
+const pathMatch = window.location.pathname.match(/\/join\/([A-Za-z0-9_-]+)/i);
+const rawCode = (params.get("code") || (pathMatch ? pathMatch[1] : "")).trim();
+const code = rawCode.replace(/[^A-Za-z0-9_-]/g, "");
+const title = (params.get("title") || "Manhunt-Lobby").trim();
 
-    * { box-sizing: border-box; }
+const lobbyTitleEl = document.getElementById("lobbyTitle");
+const codeDisplayEl = document.getElementById("codeDisplay");
+const openBtn = document.getElementById("openAppBtn");
+const retryBtn = document.getElementById("retryBtn");
+const copyBtn = document.getElementById("copyBtn");
+const statusEl = document.getElementById("statusText");
 
-    body {
-      margin: 0;
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background:
-        radial-gradient(circle at 50% 18%, rgba(217, 119, 54, 0.08), transparent 45%),
-        var(--bg);
-      color: var(--ink);
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    }
+lobbyTitleEl.textContent = title;
+document.title = code ? `MANHUNT // ${title} (${code})` : "MANHUNT // Code fehlt";
 
-    .card {
-      width: 100%;
-      max-width: 430px;
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-    }
+if (!code) {
+  codeDisplayEl.textContent = "----";
+  openBtn.removeAttribute("href");
+  openBtn.style.opacity = "0.45";
+  openBtn.style.pointerEvents = "none";
+  retryBtn.disabled = true;
+  copyBtn.disabled = true;
+  statusEl.textContent = "Kein Lobby-Code im Link gefunden. Bitte neuen Einladungslink anfordern.";
+} else {
+  codeDisplayEl.textContent = code;
+  const customSchemeUrl = `manhunt://join/${encodeURIComponent(code)}`;
+  const fallbackUrl = window.location.href;
+  const androidIntentUrl = ANDROID_PACKAGE
+    ? `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`
+    : customSchemeUrl;
 
-    .top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 18px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      letter-spacing: 0.08em;
-      color: var(--muted);
-    }
+  openBtn.href = customSchemeUrl;
 
-    .ping {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--accent);
-    }
+  function triggerAppOpen() {
+    const isAndroid = /Android/i.test(navigator.userAgent);
+    const target = isAndroid && ANDROID_PACKAGE ? androidIntentUrl : customSchemeUrl;
+    statusEl.textContent = `Sende Intent: ${customSchemeUrl}`;
+    window.location.href = target;
 
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      background: var(--accent);
-      animation: pulse 1.8s infinite;
-    }
-
-    @keyframes pulse {
-      0% { transform: scale(0.9); opacity: 1; }
-      70% { transform: scale(1.9); opacity: 0; }
-      100% { transform: scale(1.9); opacity: 0; }
-    }
-
-    .radar-wrap {
-      position: relative;
-      width: 112px;
-      height: 112px;
-      margin: 6px auto 18px;
-      border-radius: 999px;
-      border: 1px solid var(--line);
-      background:
-        repeating-radial-gradient(
-          circle,
-          transparent 0 18px,
-          rgba(236, 234, 226, 0.07) 18px 19px
-        );
-      overflow: hidden;
-    }
-
-    .radar-sweep {
-      position: absolute;
-      inset: 0;
-      border-radius: 999px;
-      background: conic-gradient(
-        from 0deg,
-        transparent 0deg 285deg,
-        rgba(217, 119, 54, 0.06) 315deg,
-        rgba(217, 119, 54, 0.34) 360deg
-      );
-      animation: sweep 3.6s linear infinite;
-    }
-
-    @keyframes sweep {
-      to { transform: rotate(360deg); }
-    }
-
-    h1 {
-      margin: 0 0 6px;
-      font-size: 22px;
-      line-height: 1.2;
-      text-align: center;
-      letter-spacing: 0.02em;
-    }
-
-    .sub {
-      margin: 0 0 20px;
-      text-align: center;
-      color: var(--muted);
-      font-size: 14px;
-    }
-
-    .code-box {
-      background: var(--bg);
-      border: 1px dashed var(--line);
-      border-radius: 12px;
-      padding: 14px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 18px;
-    }
-
-    .code-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-      color: var(--muted);
-      display: block;
-    }
-
-    .code-value {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      color: var(--ink);
-    }
-
-    .btn {
-      width: 100%;
-      border: 0;
-      border-radius: 12px;
-      padding: 14px 16px;
-      font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
-      text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #14110f;
-      margin-bottom: 10px;
-    }
-
-    .btn-secondary {
-      background: transparent;
-      color: var(--ink);
-      border: 1px solid var(--line);
-      font-size: 13px;
-      padding: 11px 14px;
-    }
-
-    .status {
-      margin-top: 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-      min-height: 18px;
-    }
-
-    .status.ok { color: var(--ok); }
-  </style>
-</head>
-<body>
-  <main class="card">
-    <div class="top">
-      <span class="ping"><span class="dot"></span>SIGNAL AKTIV</span>
-      <span id="sectorTag">SEK-WI</span>
-    </div>
-
-    <div class="radar-wrap" aria-hidden="true">
-      <div class="radar-sweep"></div>
-    </div>
-
-    <h1 id="lobbyTitle">Wiesbaden Dezember</h1>
-    <p class="sub">Verbinde dich mit der aktiven Manhunt-Lobby.</p>
-
-    <div class="code-box">
-      <div>
-        <span class="code-label">Lobby-Code</span>
-        <span class="code-value" id="codeDisplay">----</span>
-      </div>
-      <button class="btn-secondary" style="width:auto;" id="copyBtn" type="button">Code kopieren</button>
-    </div>
-
-    <a class="btn btn-primary" id="openAppBtn" href="#">Direkt in Manhunt öffnen</a>
-    <button class="btn btn-secondary" id="retryBtn" type="button">Erneut versuchen</button>
-
-    <div class="status" id="statusText">Initialisiere Deep Link…</div>
-  </main>
-
-  <script>
-    // Optional: Trage deinen Android Package-Namen ein, falls du intent:// nutzen willst.
-    const ANDROID_PACKAGE = ""; // z.B. "de.sam.manhunt"
-
-    const params = new URLSearchParams(window.location.search);
-    const pathMatch = window.location.pathname.match(/\/join\/([A-Za-z0-9_-]+)/);
-    const rawCode = (params.get("code") || (pathMatch ? pathMatch[1] : "2830")).trim();
-    const code = rawCode.replace(/[^A-Za-z0-9_-]/g, "") || "2830";
-    const title = (params.get("title") || "Wiesbaden Dezember").trim();
-
-    document.getElementById("lobbyTitle").textContent = title;
-    document.getElementById("codeDisplay").textContent = code;
-    document.title = `MANHUNT // ${title} (${code})`;
-
-    const customSchemeUrl = `manhunt://join/${encodeURIComponent(code)}`;
-    const fallbackUrl = window.location.href;
-    const androidIntentUrl = ANDROID_PACKAGE
-      ? `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(fallbackUrl)};end`
-      : customSchemeUrl;
-
-    const openBtn = document.getElementById("openAppBtn");
-    const statusEl = document.getElementById("statusText");
-    openBtn.href = customSchemeUrl;
-
-    function triggerAppOpen() {
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      const target = isAndroid && ANDROID_PACKAGE ? androidIntentUrl : customSchemeUrl;
-      statusEl.textContent = `Sende Intent: ${customSchemeUrl}`;
-      window.location.href = target;
-
-      setTimeout(() => {
-        if (!document.hidden) {
-          statusEl.textContent = "App nicht automatisch geöffnet – nutze den Button oder den Code.";
-        }
-      }, 1600);
-    }
-
-    document.getElementById("retryBtn").addEventListener("click", triggerAppOpen);
-
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText(code);
-        statusEl.textContent = `Code ${code} in die Zwischenablage kopiert.`;
-        statusEl.className = "status ok";
-      } catch {
-        statusEl.textContent = `Kopieren blockiert – Code manuell eingeben: ${code}`;
-        statusEl.className = "status";
+    setTimeout(() => {
+      if (!document.hidden) {
+        statusEl.textContent = "App nicht automatisch geöffnet – nutze den Button oder den Code.";
       }
-    });
+    }, 1600);
+  }
 
-    // Kurz warten, damit die Radar-Card sichtbar bleibt und der Browser nicht sofort abwürgt
-    window.addEventListener("DOMContentLoaded", () => {
-      setTimeout(triggerAppOpen, 450);
-    });
-  </script>
-</body>
-</html>
+  retryBtn.addEventListener("click", triggerAppOpen);
+  copyBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code);
+      statusEl.textContent = `Code ${code} in die Zwischenablage kopiert.`;
+      statusEl.className = "status ok";
+    } catch {
+      statusEl.textContent = `Kopieren blockiert – Code manuell eingeben: ${code}`;
+      statusEl.className = "status";
+    }
+  });
+
+  window.addEventListener("DOMContentLoaded", () => {
+    setTimeout(triggerAppOpen, 450);
+  });
+}
