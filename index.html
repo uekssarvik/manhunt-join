@@ -1,404 +1,96 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de" style="background-color: #000000;">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MANHUNT // Lobby</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#000000">
+  <title>Manhunt – Lobby öffnen</title>
   <style>
-    :root {
-      --bg: #0b1115;
-      --bg-grid: rgba(255, 255, 255, 0.035);
-      --panel: #131b21;
-      --panel-inner: #18222a;
-      --ink: #f3f6f4;
-      --muted: #8a979e;
-      --line: #28343d;
-      --accent: #d4f82e;
-      --hunter: #df5442;
-      --hunter-bg: rgba(223, 84, 66, 0.12);
-      --player: #2ca88d;
-      --player-bg: rgba(44, 168, 141, 0.12);
-    }
-
-    *, *::before, *::after {
-      box-sizing: border-box;
-    }
-
-    body {
+    html, body {
       margin: 0;
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: 20px;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(circle at 50% 25%, rgba(212, 248, 46, 0.06), transparent 45%),
-        linear-gradient(var(--bg-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
-      background-size: 100% 100%, 34px 34px, 34px 34px;
-      color: var(--ink);
-      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      padding: 0;
+      background-color: #000000;
+      color: #e8e8e8;
+      height: 100%;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     }
 
-    .wrap {
-      width: 100%;
-      max-width: 410px;
+    #fallback {
+      opacity: 0;
+      pointer-events: none;
       display: flex;
       flex-direction: column;
+      align-items: center;
+      justify-content: center;
       gap: 16px;
-    }
-
-    /* Oberer Header im App-Stil */
-    .hero {
+      height: 100%;
+      padding: 24px;
+      box-sizing: border-box;
       text-align: center;
-      padding: 8px 0 4px;
+      transition: opacity 0.35s ease;
     }
 
-    .icon-ring {
-      width: 78px;
-      height: 78px;
-      margin: 0 auto 16px;
-      border-radius: 999px;
-      background: var(--panel);
-      border: 1.5px solid rgba(212, 248, 46, 0.65);
-      display: grid;
-      place-items: center;
-      box-shadow: 0 0 28px rgba(212, 248, 46, 0.12);
+    #fallback.visible {
+      opacity: 1;
+      pointer-events: auto;
     }
 
-    .hero h1 {
+    .hint {
       margin: 0;
-      font-size: 32px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      color: var(--ink);
-    }
-
-    .tagline {
-      margin: 8px 0 14px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.22em;
-      color: var(--accent);
-      text-transform: uppercase;
-    }
-
-    .vs-row {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.12em;
-    }
-
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid;
-    }
-
-    .pill-hunter {
-      color: var(--hunter);
-      border-color: rgba(223, 84, 66, 0.45);
-      background: var(--hunter-bg);
-    }
-
-    .pill-player {
-      color: var(--player);
-      border-color: rgba(44, 168, 141, 0.45);
-      background: var(--player-bg);
-    }
-
-    .vs-text {
-      color: var(--muted);
-      font-weight: 500;
-    }
-
-    /* Karten im „Spiel beitreten“-Stil */
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
-    }
-
-    .card-label {
-      display: block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 12px;
-    }
-
-    .lobby-name {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink);
-      margin: -4px 0 16px;
-    }
-
-    .code-slots {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-      margin-bottom: 16px;
-    }
-
-    .code-slots.multi {
-      display: flex;
-      justify-content: center;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 28px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-      padding: 14px 12px;
-      background: var(--panel-inner);
-      border: 1.5px solid var(--line);
-      border-radius: 14px;
-    }
-
-    .slot {
-      height: 62px;
-      display: grid;
-      place-items: center;
-      background: var(--panel-inner);
-      border: 1.5px solid var(--line);
-      border-radius: 14px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 28px;
-      font-weight: 700;
-      color: var(--ink);
+      font-size: 0.95rem;
+      color: #b0b0b0;
+      max-width: 320px;
     }
 
     .btn {
-      width: 100%;
-      border: 0;
-      border-radius: 14px;
-      padding: 14px 16px;
-      font-size: 14px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
+      display: inline-block;
+      padding: 12px 22px;
+      border-radius: 10px;
+      background-color: #ffffff;
+      color: #000000;
       text-decoration: none;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: transform 0.12s ease, opacity 0.15s ease;
-    }
-
-    .btn:active {
-      transform: scale(0.985);
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #0e1406;
-    }
-
-    .btn-outline {
-      background: var(--panel-inner);
-      color: var(--ink);
-      border: 1.5px solid rgba(212, 248, 46, 0.7);
-    }
-
-    .btn-ghost {
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--line);
-      font-size: 12px;
-      padding: 11px 14px;
-      margin-top: 8px;
-    }
-
-    .btn[aria-disabled="true"],
-    button:disabled {
-      opacity: 0.4;
-      pointer-events: none;
-      cursor: not-allowed;
-    }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-    }
-
-    .status {
-      margin-top: 12px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 12px;
-      color: var(--muted);
-      text-align: center;
-      min-height: 18px;
-      line-height: 1.4;
-      word-break: break-word;
-    }
-
-    .status.ok {
-      color: var(--accent);
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .btn { transition: none; }
+      font-weight: 600;
+      font-size: 1rem;
     }
   </style>
 </head>
-<body>
-  <main class="wrap">
-    <header class="hero">
-      <div class="icon-ring" aria-hidden="true">
-        <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#d4f82e" stroke-width="2.2" stroke-linecap="round">
-          <circle cx="12" cy="12" r="7" />
-          <circle cx="12" cy="12" r="2" fill="#d4f82e" stroke="none" />
-          <line x1="12" y1="2" x2="12" y2="5" />
-          <line x1="12" y1="19" x2="12" y2="22" />
-          <line x1="2" y1="12" x2="5" y2="12" />
-          <line x1="19" y1="12" x2="22" y2="12" />
-        </svg>
-      </div>
-      <h1>MANHUNT</h1>
-      <p class="tagline">Jagen. Verstecken. Überleben.</p>
-      <div class="vs-row" aria-hidden="true">
-        <span class="pill pill-hunter">HUNTER</span>
-        <span class="vs-text">VS.</span>
-        <span class="pill pill-player">SPIELER</span>
-      </div>
-    </header>
+<body style="background-color: #000000;">
 
-    <section class="card">
-      <span class="card-label">Spielcode</span>
-      <div class="lobby-name" id="lobbyTitle">Manhunt-Lobby</div>
-
-      <div class="code-slots" id="codeSlots" aria-label="Lobby-Code">
-        <div class="slot">-</div>
-        <div class="slot">-</div>
-        <div class="slot">-</div>
-        <div class="slot">-</div>
-      </div>
-
-      <button class="btn btn-outline" id="copyBtn" type="button" disabled>Code kopieren</button>
-    </section>
-
-    <section class="card">
-      <div class="actions">
-        <a class="btn btn-primary" id="openAppBtn" aria-disabled="true">Lobby beitreten</a>
-        <button class="btn btn-ghost" id="retryBtn" type="button" disabled>Erneut versuchen</button>
-      </div>
-      <div class="status" id="statusText">Prüfe Einladungslink…</div>
-    </section>
+  <main id="fallback" aria-live="polite">
+    <p class="hint">Die Lobby wird geöffnet. Falls nichts passiert, nutze den Button:</p>
+    <a id="open-app-btn" class="btn" href="#">Lobby beitreten</a>
   </main>
 
   <script>
-    const ANDROID_PACKAGE = "com.aistudio.manhunt.qvrktp";
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const lobby = params.get("lobby") || params.get("code") || "";
+      const pathLobby = window.location.pathname.replace(/^\/+|\/+$/g, "");
 
-    const params = new URLSearchParams(window.location.search);
-    const pathMatch = window.location.pathname.match(/\/join\/([A-Za-z0-9_-]+)/i);
-    const rawCode = (params.get("code") || (pathMatch ? pathMatch[1] : "")).trim();
-    const code = rawCode.replace(/[^A-Za-z0-9_-]/g, "");
-    const title = (params.get("title") || "Manhunt-Lobby").trim();
-    const alreadyTried = params.get("tried") === "1";
+      // Optionaler Custom-Scheme-Fallback für In-App-Browser (anpassen, falls du einen nutzt)
+      const query = lobby ? "?lobby=" + encodeURIComponent(lobby) : "";
+      const intentUrl =
+        "intent://" +
+        window.location.host +
+        window.location.pathname +
+        window.location.search +
+        "#Intent;scheme=https;package=com.aistudio.manhunt.qvrktp;end";
 
-    // ?tried=1 optisch aus der Adresszeile entfernen
-    if (alreadyTried && window.history && window.history.replaceState) {
-      const cleanParams = new URLSearchParams(window.location.search);
-      cleanParams.delete("tried");
-      const qs = cleanParams.toString();
-      window.history.replaceState({}, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
-    }
+      const btn = document.getElementById("open-app-btn");
+      btn.href = lobby || pathLobby ? intentUrl : window.location.href;
 
-    const lobbyTitleEl = document.getElementById("lobbyTitle");
-    const codeSlotsEl = document.getElementById("codeSlots");
-    const openBtn = document.getElementById("openAppBtn");
-    const retryBtn = document.getElementById("retryBtn");
-    const copyBtn = document.getElementById("copyBtn");
-    const statusEl = document.getElementById("statusText");
+      // Fallback erst nach 1,5 Sekunden einblenden, damit bei App Links nichts aufblitzt
+      const timer = setTimeout(function () {
+        document.getElementById("fallback").classList.add("visible");
+      }, 1500);
 
-    lobbyTitleEl.textContent = title;
-    document.title = code ? `MANHUNT // ${title} (${code})` : "MANHUNT // Code fehlt";
-
-    if (!code) {
-      statusEl.textContent = "Kein Lobby-Code im Link gefunden. Bitte neuen Einladungslink anfordern.";
-    } else {
-      // Code in 4 Kästchen (oder als Textblock bei > 4 Zeichen) anzeigen
-      if (code.length <= 4) {
-        const padded = code.padEnd(4, " ");
-        codeSlotsEl.className = "code-slots";
-        codeSlotsEl.innerHTML = "";
-        for (const ch of padded) {
-          const slot = document.createElement("div");
-          slot.className = "slot";
-          slot.textContent = ch.trim() || "-";
-          codeSlotsEl.appendChild(slot);
-        }
-      } else {
-        codeSlotsEl.className = "code-slots multi";
-        codeSlotsEl.textContent = code;
-      }
-
-      copyBtn.disabled = false;
-      retryBtn.disabled = false;
-
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      const customSchemeUrl = `manhunt://join/${encodeURIComponent(code)}`;
-
-      // Kein self-referencing Fallback ohne ?tried=1
-      const fallbackParams = new URLSearchParams(window.location.search);
-      fallbackParams.set("tried", "1");
-      const safeFallbackUrl = `${window.location.origin}${window.location.pathname}?${fallbackParams.toString()}`;
-
-      const androidIntentUrl = `intent://join/${encodeURIComponent(code)}#Intent;scheme=manhunt;package=${ANDROID_PACKAGE};S.browser_fallback_url=${encodeURIComponent(safeFallbackUrl)};end`;
-      const targetUrl = isAndroid ? androidIntentUrl : customSchemeUrl;
-
-      openBtn.href = targetUrl;
-      openBtn.removeAttribute("aria-disabled");
-
-      function triggerAppOpen() {
-        statusEl.className = "status";
-        statusEl.textContent = `Öffne App (${customSchemeUrl})…`;
-        window.location.href = targetUrl;
-
-        window.setTimeout(() => {
-          if (!document.hidden) {
-            statusEl.textContent = "App nicht automatisch geöffnet – tippe auf „Lobby beitreten“.";
-          }
-        }, 1500);
-      }
-
-      retryBtn.addEventListener("click", triggerAppOpen);
-
-      copyBtn.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(code);
-          copyBtn.textContent = "Kopiert!";
-          statusEl.textContent = `Code ${code} in die Zwischenablage kopiert.`;
-          statusEl.className = "status ok";
-          window.setTimeout(() => {
-            copyBtn.textContent = "Code kopieren";
-          }, 1800);
-        } catch {
-          statusEl.textContent = `Kopieren blockiert – Code manuell eingeben: ${code}`;
-          statusEl.className = "status";
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) {
+          clearTimeout(timer);
         }
       });
-
-      // Nur auf Android und nur beim ersten Aufruf automatisch starten
-      if (isAndroid && !alreadyTried) {
-        window.setTimeout(triggerAppOpen, 250);
-      } else if (alreadyTried) {
-        statusEl.textContent = "Automatischer Start übersprungen – nutze „Lobby beitreten“.";
-      } else {
-        statusEl.textContent = "Kein Android-Gerät erkannt – nutze den Button oder den Code.";
-      }
-    }
+    })();
   </script>
+
 </body>
 </html>
