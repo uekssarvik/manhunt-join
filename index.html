@@ -1,96 +1,112 @@
 <!DOCTYPE html>
-<html lang="de" style="background-color: #000000;">
+<html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#000000">
-  <title>Manhunt – Lobby öffnen</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <title>MANHUNT // Lobby</title>
+  <!-- Google Fonts for Nothing OS dot-matrix & crisp sans/mono feel -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
   <style>
+    :root {
+      --bg: #000000;
+      --dot-grid: rgba(255, 255, 255, 0.08);
+      --card: #111111;
+      --card-inner: #181818;
+      --border: #262626;
+      --border-strong: #3a3a3a;
+      --text: #ffffff;
+      --muted: #888888;
+      --red: #d71921;
+      --red-dim: rgba(215, 25, 33, 0.14);
+      --font-dot: "DotGothic16", "Space Mono", ui-monospace, monospace;
+      --font-mono: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
     html, body {
       margin: 0;
-      padding: 0;
-      background-color: #000000;
-      color: #e8e8e8;
-      height: 100%;
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
     }
 
-    #fallback {
-      opacity: 0;
-      pointer-events: none;
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px 18px;
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 400px;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 16px;
-      height: 100%;
-      padding: 24px;
-      box-sizing: border-box;
+      gap: 14px;
+    }
+
+    /* Top Header */
+    .hero {
       text-align: center;
-      transition: opacity 0.35s ease;
+      padding: 12px 0 8px;
     }
 
-    #fallback.visible {
-      opacity: 1;
-      pointer-events: auto;
+    .icon-ring {
+      width: 72px;
+      height: 72px;
+      margin: 0 auto 18px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      position: relative;
     }
 
-    .hint {
+    .icon-ring::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      border: 1px dashed rgba(215, 25, 33, 0.45);
+      pointer-events: none;
+    }
+
+    .hero h1 {
       margin: 0;
-      font-size: 0.95rem;
-      color: #b0b0b0;
-      max-width: 320px;
+      font-family: var(--font-dot);
+      font-size: 44px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      line-height: 1.05;
+      color: var(--text);
+      padding-left: 0.14em; /* optical center for letter-spacing */
     }
 
-    .btn {
-      display: inline-block;
-      padding: 12px 22px;
-      border-radius: 10px;
-      background-color: #ffffff;
-      color: #000000;
-      text-decoration: none;
-      font-weight: 600;
-      font-size: 1rem;
+    .tagline {
+      margin: 10px 0 18px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
     }
-  </style>
-</head>
-<body style="background-color: #000000;">
 
-  <main id="fallback" aria-live="polite">
-    <p class="hint">Die Lobby wird geöffnet. Falls nichts passiert, nutze den Button:</p>
-    <a id="open-app-btn" class="btn" href="#">Lobby beitreten</a>
-  </main>
-
-  <script>
-    (function () {
-      const params = new URLSearchParams(window.location.search);
-      const lobby = params.get("lobby") || params.get("code") || "";
-      const pathLobby = window.location.pathname.replace(/^\/+|\/+$/g, "");
-
-      // Optionaler Custom-Scheme-Fallback für In-App-Browser (anpassen, falls du einen nutzt)
-      const query = lobby ? "?lobby=" + encodeURIComponent(lobby) : "";
-      const intentUrl =
-        "intent://" +
-        window.location.host +
-        window.location.pathname +
-        window.location.search +
-        "#Intent;scheme=https;package=com.aistudio.manhunt.qvrktp;end";
-
-      const btn = document.getElementById("open-app-btn");
-      btn.href = lobby || pathLobby ? intentUrl : window.location.href;
-
-      // Fallback erst nach 1,5 Sekunden einblenden, damit bei App Links nichts aufblitzt
-      const timer = setTimeout(function () {
-        document.getElementById("fallback").classList.add("visible");
-      }, 1500);
-
-      document.addEventListener("visibilitychange", function () {
-        if (document.hidden) {
-          clearTimeout(timer);
-        }
-      });
-    })();
-  </script>
-
-</body>
-</html>
+    .tagline .dot {
+      width: 5px;
+      height: 5px;
+      border
